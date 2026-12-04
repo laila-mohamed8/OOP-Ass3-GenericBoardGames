@@ -321,6 +321,7 @@ namespace bgf {
 
         // Standard blocking loop for Console games
         void run() {
+            
             ui->display_board_matrix(boardPtr->get_display_matrix());
 
             while (status == GameStatus::IN_PROGRESS) {
