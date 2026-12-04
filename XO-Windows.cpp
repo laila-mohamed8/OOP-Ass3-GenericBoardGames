@@ -78,13 +78,13 @@ void StartGame(HWND hwnd, bool vsAI, bool isInfinity) {
 LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
     if (msg == WM_CREATE) {
         // Mode buttons (ID 1 = vs AI, ID 2 = vs Human)
-        CreateWindowA("BUTTON", "New: Human vs AI", WS_VISIBLE | WS_CHILD,
+        CreateWindowA("BUTTON", "XO: Human vs AI", WS_VISIBLE | WS_CHILD,
             20, 15, 150, 35, hwnd, (HMENU)1, nullptr, nullptr);
-        CreateWindowA("BUTTON", "New: 2 Players", WS_VISIBLE | WS_CHILD,
+        CreateWindowA("BUTTON", "XO: 2 Players", WS_VISIBLE | WS_CHILD,
             180, 15, 150, 35, hwnd, (HMENU)2, nullptr, nullptr);
-        CreateWindowA("BUTTON", "Inf: Human vs AI", WS_VISIBLE | WS_CHILD,
+        CreateWindowA("BUTTON", "InfXO: Human vs AI", WS_VISIBLE | WS_CHILD,
             20, 54, 150, 35, hwnd, (HMENU)3, nullptr, nullptr);
-        CreateWindowA("BUTTON", "Inf: 2 Players", WS_VISIBLE | WS_CHILD,
+        CreateWindowA("BUTTON", "InfXO: 2 Players", WS_VISIBLE | WS_CHILD,
             180, 54, 150, 35, hwnd, (HMENU)4, nullptr, nullptr);
 
         g_statusText = CreateWindowA("STATIC", "Turn: Player X", WS_VISIBLE | WS_CHILD | SS_CENTER,

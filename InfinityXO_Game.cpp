@@ -16,24 +16,11 @@ bool InfinityBoard::update_board(const bgf::Move<char> &move)
     }
     move_history.push_back(move);
     board[x][y] = sym;
-    if (move_history.size() > 6) {
+    if (move_history.size() > 5) {
         board[move_history.front().get_x()][move_history.front().get_y()] = BLANK;
         move_history.pop_front();
     }
     ++n_moves;
-    return true;
-}
-
-bool InfinityBoard::undo_move(const bgf::Move<char> &move)
-{
-    int x = move.get_x();
-    int y = move.get_y();
-
-    if (!in_bounds(x, y) || board[x][y] == BLANK) {
-        return false;
-    }
-    board[x][y] = BLANK;
-    --n_moves;
     return true;
 }
 

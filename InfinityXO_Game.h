@@ -18,7 +18,6 @@ public:
     InfinityBoard();
 
     bool update_board(const bgf::Move<char>& move) override;
-    bool undo_move(const bgf::Move<char>& move) override;
     bool is_win(const bgf::Player<char>& player) const override;
     bool is_draw(const bgf::Player<char>& player) const override;
 
@@ -30,7 +29,7 @@ class InfinityMinimaxPlayer : public bgf::Player<char> {
 private:
     char opponent_symbol() const;
     int minimax(const bgf::Board<char>& sim_board, int depth, bool is_maximizing) const;
-    const int MAX_DEPTH = 9;
+    const int MAX_DEPTH = 6;
 public:
     InfinityMinimaxPlayer(std::string name, char symbol);
 
