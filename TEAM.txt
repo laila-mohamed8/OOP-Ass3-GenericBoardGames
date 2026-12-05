@@ -19,7 +19,7 @@ ID4:           20251297
 NAME4:         Kenzy Medhat Mohamed
 FILES4:        NumericalUI.h, NumericalBoard.h
 
-GITHUB:        https://github.com/laila-mohamed8/OOP-Assignment-3
+GITHUB:        https://github.com/laila-mohamed8/OOP-Ass3-GenericBoardGames
 
 VIDEO_DESIGN:  https://youtube.com/...
 VIDEO_GUI:     https://youtube.com/...   (leave blank if no GUI)
