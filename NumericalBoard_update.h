@@ -2,6 +2,7 @@
 
 #include "BoardGame_Framework.h"
 #include <set>
+#include <vector>
 
 class NumericalBoard : public bgf::Board<int> {
 private:
@@ -9,7 +10,7 @@ private:
 
     int pick_available_number(bool need_odd) const {
         for (int candidate = (need_odd ? 1 : 2); candidate <= 9; candidate += 2) {
-            if (used_numbers.count(candidate) == 0) 
+            if (used_numbers.count(candidate) == 0)
                 return candidate;
         }
         return -1;
@@ -17,7 +18,7 @@ private:
 
     bool pick_first_empty_cell(int& out_x, int& out_y) const {
         for (int r = 0; r < rows; ++r) {
-            for (int c = 0; c < cols; ++c) {
+            for (int c = 0; c < columns; ++c) {
                 if (board[r][c] == 0) {
                     out_x = r;
                     out_y = c;
@@ -47,7 +48,7 @@ public:
                 if (!pick_first_empty_cell(x, y))
                     return false;
             }
-        } 
+        }
         else {
             if (!in_bounds(x, y) || board[x][y] != 0)
                 return false;
@@ -92,5 +93,28 @@ public:
 
     bool is_draw(const bgf::Player<int>& player) const override {
         return !is_win(player) && n_moves >= 9;
+    }
+
+    std::vector<bgf::Move<int>> get_valid_moves(int /*symbol*/) const override {
+        std::vector<bgf::Move<int>> moves;
+        bool is_first_player_turn = (n_moves % 2 == 0);
+
+        std::vector<int> allowed_nums;
+        for (int candidate = (is_first_player_turn ? 1 : 2); candidate <= 9; candidate += 2) {
+            if (used_numbers.count(candidate) == 0) {
+                allowed_nums.push_back(candidate);
+            }
+        }
+
+        for (int r = 0; r < rows; ++r) {
+            for (int c = 0; c < columns; ++c) {
+                if (board[r][c] == 0) {
+                    for (int num : allowed_nums) {
+                        moves.emplace_back(r, c, num);
+                    }
+                }
+            }
+        }
+        return moves;
     }
 };
