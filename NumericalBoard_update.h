@@ -7,6 +7,27 @@ class NumericalBoard : public bgf::Board<int> {
 private:
     std::set<int> used_numbers;
 
+    int pick_available_number(bool need_odd) const {
+        for (int candidate = (need_odd ? 1 : 2); candidate <= 9; candidate += 2) {
+            if (used_numbers.count(candidate) == 0) 
+                return candidate;
+        }
+        return -1;
+    }
+
+    bool pick_first_empty_cell(int& out_x, int& out_y) const {
+        for (int r = 0; r < rows; ++r) {
+            for (int c = 0; c < cols; ++c) {
+                if (board[r][c] == 0) {
+                    out_x = r;
+                    out_y = c;
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
 public:
     NumericalBoard() : bgf::Board<int>(3, 3, 0) {}
 
@@ -15,16 +36,29 @@ public:
         int y = move.get_y();
         int num = move.get_symbol();
 
-        if (!in_bounds(x, y) || board[x][y] != 0)
-            return false;
-
-        if (num < 1 || num > 9 || used_numbers.count(num) > 0)
-            return false;
-
         bool is_first_player_turn = (n_moves % 2 == 0);
-        bool is_odd = (num % 2 != 0);
-        if (is_first_player_turn != is_odd)
-            return false;
+
+        if (num < 1 || num > 9) {
+            num = pick_available_number(is_first_player_turn);
+            if (num == -1)
+                return false;
+
+            if (!in_bounds(x, y) || board[x][y] != 0) {
+                if (!pick_first_empty_cell(x, y))
+                    return false;
+            }
+        } 
+        else {
+            if (!in_bounds(x, y) || board[x][y] != 0)
+                return false;
+
+            if (used_numbers.count(num) > 0)
+                return false;
+
+            bool is_odd = (num % 2 != 0);
+            if (is_first_player_turn != is_odd)
+                return false;
+        }
 
         board[x][y] = num;
         used_numbers.insert(num);
