@@ -1,6 +1,9 @@
 #include "BoardGame_Framework.h"
 #include "XO_Game.h"
 #include "InfinityXO_Game.h"
+#include "XO5x5_Game.h"
+#include "WordXO_Game.h"
+#include "MemoryXO_Game.h"
 #include "NumericalBoard_update.h"
 #include "NumericalUI.h"
 #include "FourByFourBoard.h"
@@ -25,6 +28,33 @@ void play_xo() {
 void play_infinity_xo() {
     auto ui = std::make_shared<InfinityUI>();
     auto board = std::make_shared<InfinityBoard>();
+    auto players = ui->setup_players();
+
+    bgf::GameEngine<char> game(board, players, ui);
+    game.run();
+}
+
+void play_word_xo() {
+    auto ui = std::make_shared<WordXOConsoleUI>();
+    auto board = std::make_shared<WordXOBoard>();
+    auto players = ui->setup_players();
+
+    bgf::GameEngine<char> game(board, players, ui);
+    game.run();
+}
+
+void play_5x5_xo(){
+    auto ui = std::make_shared<XO5x5ConsoleUI>();
+    auto board = std::make_shared<XO5x5Board>();
+    auto players = ui->setup_players();
+
+    bgf::GameEngine<char> game(board, players, ui);
+    game.run();
+}
+
+void play_Memory_XO() {
+    auto ui = std::make_shared<MemoryXOConsoleUI>();
+    auto board = std::make_shared<MemoryXOBoard>();
     auto players = ui->setup_players();
 
     bgf::GameEngine<char> game(board, players, ui);
@@ -88,6 +118,9 @@ int main() {
             << "5. Pyramid X-O (Pyramid)\n"
             << "6. SUS (3x3)\n"
             << "7. Four-in-a-row (6x7)\n"
+            << "8. Word Tic-Tac-Toe (3x3)\n"
+            << "9. Memory Tic-Tac-Toe (3x3)\n"
+            << "10. 5x5 X-O (5x5)\n"
             << "0. Exit\n"
             << "Choose a game: ";
 
@@ -127,6 +160,18 @@ int main() {
 
         case 7:
             play_four_in_a_row();
+            break;
+
+        case 8:
+            play_word_xo();
+            break;
+
+        case 9:
+            play_Memory_XO();
+            break;
+
+        case 10:
+            play_5x5_xo();
             break;
 
         default:
