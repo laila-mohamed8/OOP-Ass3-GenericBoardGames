@@ -1,20 +1,50 @@
 #include "BoardGame_Framework.h"
-#include "XO_Game.h"
+/*#include "XO_Game.h"*/
+#include "XO5x5_Game.h"
+#include "WordXO_Game.h"
+#include "MemoryXO_Game.h"
 #include "InfinityXO_Game.h"
 #include <iostream>
 
-void play_xo() {
+/*void play_xo() {
     auto ui = std::make_shared<XOConsoleUI>();
     auto board = std::make_shared<XOBoard>();
     auto players = ui->setup_players();
 
     bgf::GameEngine<char> game(board, players, ui);
     game.run();
-}
+}*/
 
 void play_infinity_xo() {
     auto ui = std::make_shared<InfinityUI>();
     auto board = std::make_shared<InfinityBoard>();
+    auto players = ui->setup_players();
+
+    bgf::GameEngine<char> game(board, players, ui);
+    game.run();
+}
+
+void play_word_xo() {
+    auto ui = std::make_shared<WordXOConsoleUI>();
+    auto board = std::make_shared<WordXOBoard>();
+    auto players = ui->setup_players();
+
+    bgf::GameEngine<char> game(board, players, ui);
+    game.run();
+}
+
+void play_5x5_xo(){
+    auto ui = std::make_shared<XO5x5ConsoleUI>();
+    auto board = std::make_shared<XO5x5Board>();
+    auto players = ui->setup_players();
+
+    bgf::GameEngine<char> game(board, players, ui);
+    game.run();
+}
+
+void play_Memory_XO() {
+    auto ui = std::make_shared<MemoryXOConsoleUI>();
+    auto board = std::make_shared<MemoryXOBoard>();
     auto players = ui->setup_players();
 
     bgf::GameEngine<char> game(board, players, ui);
@@ -28,6 +58,9 @@ int main() {
             << "==============================\n"
             << "1. Classic X-O (3x3)\n"
             << "2. Infinity X-O (3x3)\n"
+            << "3. Word X-O (3x3)\n"
+            << "4. X-O (5x5)\n"
+            << "5. Memory X-O (3x3)\n"
             << "0. Exit\n"
             << "Choose a game: ";
 
@@ -41,11 +74,20 @@ int main() {
         if (choice == 0) break;
 
         switch (choice) {
-        case 1:
+        /*case 1:
             play_xo();
-            break;
+            break;*/
         case 2:
-                play_infinity_xo();
+            play_infinity_xo();
+            break;
+        case 3:
+            play_word_xo();
+            break;
+        case 4:
+            play_5x5_xo();
+            break;
+        case 5:
+            play_Memory_XO();
             break;
         default:
             std::cout << "Invalid choice. Try again.\n";
