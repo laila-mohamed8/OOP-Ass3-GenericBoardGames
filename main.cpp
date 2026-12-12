@@ -33,6 +33,22 @@ void play_numerical_xo() {
     bgf::GameEngine<int> game(board, players, ui);
     game.run();
 }
+void play_four_by_four() {
+    auto ui = std::make_shared<FourByFourUI>();
+    auto board = std::make_shared<FourByFourBoard>();
+    auto players = ui->setup_players();
+
+    bgf::GameEngine<char> game(board, players, ui);
+    game.run();
+}
+void play_pyramid_xo() {
+    auto ui = std::make_shared<PyramidUI>();
+    auto board = std::make_shared<PyramidBoard>();
+    auto players = ui->setup_players();
+
+    bgf::GameEngine<char> game(board, players, ui);
+    game.run();
+}
 
 int main() {
     while (true) {
@@ -42,6 +58,8 @@ int main() {
             << "1. Classic X-O (3x3)\n"
             << "2. Infinity X-O (3x3)\n"
             << "3. Numerical Tic-Tac-Toe (3x3)\n"
+            << "4. Four-by-Four X-O (4x4)\n"
+            << "5. Pyramid X-O (Pyramid)\n"
             << "0. Exit\n"
             << "Choose a game: ";
 
@@ -66,6 +84,14 @@ int main() {
         case 3:
             play_numerical_xo();
             break;
+         case 4:
+            play_four_by_four();
+            break;
+
+        case 5:
+            play_pyramid_xo();
+            break;
+    
 
         default:
             std::cout << "Invalid choice. Try again.\n";
