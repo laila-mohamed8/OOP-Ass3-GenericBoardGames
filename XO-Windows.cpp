@@ -1,14 +1,19 @@
 #define NOMINMAX
 #include <windows.h>
 #include <array>
+#include <cctype>
 #include <memory>
 #include <string>
 
-// Unchanged framework and game files
+// Framework and all game headers
 #include "BoardGame_Framework.h"
 #include "XO_Game.h"
 #include "InfinityXO_Game.h"
 #include "NumericalBoard_update.h"
+#include "FourByFourBoard.h"
+#include "PyramidBoard.H"
+#include "SUS_Game.h"
+#include "FourInARow_Game.h"
 
 enum class GameMode {
     XO_AI,
@@ -16,11 +21,18 @@ enum class GameMode {
     INFINITY_AI,
     INFINITY_2P,
     NUMERICAL_2P,
-    NUMERICAL_RANDOM
+    NUMERICAL_RANDOM,
+    FOUR_AI,
+    FOUR_2P,
+    PYRAMID_AI,
+    PYRAMID_2P,
+    SUS_AI,
+    SUS_2P,
+    CONNECT4_AI,
+    CONNECT4_2P
 };
 
-// UI Handles
-HWND g_cells[3][3];
+HWND g_cells[6][7];
 HWND g_statusText;
 HFONT g_bigFont;
 
@@ -28,7 +40,12 @@ GameMode g_mode = GameMode::XO_AI;
 std::unique_ptr<bgf::GameEngine<char>> g_game_char;
 std::unique_ptr<bgf::GameEngine<int>> g_game_num;
 
-// Small modal dialog to ask for an integer in Numerical Tic-Tac-Toe
+char g_susSymP1 = 'S';
+char g_susSymP2 = 'U';
+
+int g_selRow = -1;
+int g_selCol = -1;
+
 struct NumInputData {
     std::string prompt;
     int value = 0;
@@ -128,24 +145,38 @@ bool PromptNumber(HWND hwnd, const std::string& prompt, int& outNum) {
     return true;
 }
 
-// Update all 9 buttons and the status label from the active game engine
+bool IsPyramidCell(int r, int c) {
+    return (r == 0 && c == 2) ||
+           (r == 1 && c >= 1 && c <= 3) ||
+           (r == 2 && c >= 0 && c <= 4);
+}
+
 void UpdateScreen(HWND hwnd) {
     bool isOver = false;
     std::string statusMsg;
 
     bool isNumMode = (g_mode == GameMode::NUMERICAL_2P || g_mode == GameMode::NUMERICAL_RANDOM);
+    bool isFourMode = (g_mode == GameMode::FOUR_AI || g_mode == GameMode::FOUR_2P);
+    bool isPyramidMode = (g_mode == GameMode::PYRAMID_AI || g_mode == GameMode::PYRAMID_2P);
+    bool isSusMode = (g_mode == GameMode::SUS_AI || g_mode == GameMode::SUS_2P);
+    bool isConnect4Mode = (g_mode == GameMode::CONNECT4_AI || g_mode == GameMode::CONNECT4_2P);
 
     if (isNumMode) {
         if (!g_game_num) return;
         const auto matrix = g_game_num->get_board().get_display_matrix();
         isOver = (g_game_num->get_status() != bgf::GameStatus::IN_PROGRESS);
 
-        for (int r = 0; r < 3; ++r) {
-            for (int c = 0; c < 3; ++c) {
-                int val = matrix[r][c];
-                std::string text = (val == 0) ? " " : std::to_string(val);
-                SetWindowTextA(g_cells[r][c], text.c_str());
-                EnableWindow(g_cells[r][c], !isOver);
+        for (int r = 0; r < 6; ++r) {
+            for (int c = 0; c < 7; ++c) {
+                if (r < 3 && c < 3) {
+                    int val = matrix[r][c];
+                    std::string text = (val == 0) ? " " : std::to_string(val);
+                    SetWindowTextA(g_cells[r][c], text.c_str());
+                    ShowWindow(g_cells[r][c], SW_SHOW);
+                    EnableWindow(g_cells[r][c], !isOver);
+                } else {
+                    ShowWindow(g_cells[r][c], SW_HIDE);
+                }
             }
         }
 
@@ -161,29 +192,69 @@ void UpdateScreen(HWND hwnd) {
         const auto matrix = g_game_char->get_board().get_display_matrix();
         isOver = (g_game_char->get_status() != bgf::GameStatus::IN_PROGRESS);
 
-        for (int r = 0; r < 3; ++r) {
-            for (int c = 0; c < 3; ++c) {
-                char label[2] = { matrix[r][c], '\0' };
-                SetWindowTextA(g_cells[r][c], label);
-                EnableWindow(g_cells[r][c], !isOver);
+        int activeRows = isConnect4Mode ? 6 : (isFourMode ? 4 : 3);
+        int activeCols = isConnect4Mode ? 7 : (isFourMode ? 4 : (isPyramidMode ? 5 : 3));
+
+        for (int r = 0; r < 6; ++r) {
+            for (int c = 0; c < 7; ++c) {
+                bool visible = (r < activeRows && c < activeCols);
+                if (isPyramidMode) {
+                    visible = IsPyramidCell(r, c);
+                }
+
+                if (visible) {
+                    char ch = matrix[r][c];
+                    if (ch == '.') ch = ' ';
+                    char label[2] = { ch, '\0' };
+                    SetWindowTextA(g_cells[r][c], label);
+                    ShowWindow(g_cells[r][c], SW_SHOW);
+                    EnableWindow(g_cells[r][c], !isOver);
+                } else {
+                    ShowWindow(g_cells[r][c], SW_HIDE);
+                }
             }
         }
 
         if (isOver) {
             statusMsg = g_game_char->get_status_message();
+            if (isSusMode) {
+                if (const auto* sb = dynamic_cast<const SUSBoard*>(&g_game_char->get_board())) {
+                    statusMsg += " [P1: " + std::to_string(sb->get_score_p1())
+                               + " | P2: " + std::to_string(sb->get_score_p2()) + "]";
+                }
+            }
         } else {
-            statusMsg = "Turn: " + g_game_char->get_current_player().get_name();
+            statusMsg = "Turn: " + g_game_char->get_current_player().get_name()
+                        + " (" + std::string(1, g_game_char->get_current_player().get_symbol()) + ")";
+            if (isFourMode) {
+                if (g_selRow != -1) {
+                    statusMsg += " [Selected (" + std::to_string(g_selRow) + "," + std::to_string(g_selCol) + ")]";
+                } else {
+                    statusMsg += " (Click piece, then neighbor)";
+                }
+            } else if (isSusMode) {
+                if (const auto* sb = dynamic_cast<const SUSBoard*>(&g_game_char->get_board())) {
+                    statusMsg += " [P1: " + std::to_string(sb->get_score_p1())
+                               + " | P2: " + std::to_string(sb->get_score_p2()) + "]";
+                }
+            } else if (isConnect4Mode) {
+                statusMsg += " (Click column 0-6)";
+            }
         }
     }
 
     SetWindowTextA(g_statusText, statusMsg.c_str());
     if (isOver) {
+        g_selRow = -1;
+        g_selCol = -1;
         MessageBoxA(hwnd, statusMsg.c_str(), "Game Over", MB_OK);
     }
 }
 
 void StartGame(HWND hwnd, GameMode mode) {
     g_mode = mode;
+    g_selRow = -1;
+    g_selCol = -1;
 
     if (mode == GameMode::NUMERICAL_2P || mode == GameMode::NUMERICAL_RANDOM) {
         g_game_char.reset();
@@ -197,21 +268,49 @@ void StartGame(HWND hwnd, GameMode mode) {
     } else {
         g_game_num.reset();
         std::shared_ptr<bgf::Board<char>> board;
-        std::shared_ptr<bgf::Player<char>> p1 =
-            std::make_shared<bgf::Player<char>>("Player X", 'X', bgf::PlayerType::HUMAN);
+        std::shared_ptr<bgf::Player<char>> p1;
         std::shared_ptr<bgf::Player<char>> p2;
 
-        bool isInfinity = (mode == GameMode::INFINITY_2P || mode == GameMode::INFINITY_AI);
-        bool vsAI = (mode == GameMode::XO_AI || mode == GameMode::INFINITY_AI);
+        if (mode == GameMode::SUS_2P || mode == GameMode::SUS_AI) {
+            int ans = MessageBoxA(hwnd,
+                "Choose fixed letter for Player 1:\nYes = 'S' (Player 2 gets 'U')\nNo  = 'U' (Player 2 gets 'S')",
+                "SUS Letter Choice", MB_YESNO | MB_ICONQUESTION);
+            g_susSymP1 = (ans == IDNO) ? 'U' : 'S';
+            g_susSymP2 = (g_susSymP1 == 'S') ? 'U' : 'S';
 
-        if (isInfinity) {
+            board = std::make_shared<SUSBoard>();
+            p1 = std::make_shared<bgf::Player<char>>("Player 1", g_susSymP1, bgf::PlayerType::HUMAN);
+            p2 = (mode == GameMode::SUS_AI)
+                ? std::make_shared<SUSMinimaxPlayer>("Smart AI", g_susSymP2, g_susSymP1, 6)
+                : std::make_shared<bgf::Player<char>>("Player 2", g_susSymP2, bgf::PlayerType::HUMAN);
+        } else if (mode == GameMode::CONNECT4_2P || mode == GameMode::CONNECT4_AI) {
+            board = std::make_shared<FourInARowBoard>();
+            p1 = std::make_shared<bgf::Player<char>>("Player 1", 'X', bgf::PlayerType::HUMAN);
+            p2 = (mode == GameMode::CONNECT4_AI)
+                ? std::make_shared<FourInARowMinimaxPlayer>("Smart AI", 'O', 5)
+                : std::make_shared<bgf::Player<char>>("Player 2", 'O', bgf::PlayerType::HUMAN);
+        } else if (mode == GameMode::INFINITY_2P || mode == GameMode::INFINITY_AI) {
             board = std::make_shared<InfinityBoard>();
-            p2 = vsAI
+            p1 = std::make_shared<bgf::Player<char>>("Player X", 'X', bgf::PlayerType::HUMAN);
+            p2 = (mode == GameMode::INFINITY_AI)
                 ? std::make_shared<InfinityMinimaxPlayer>("Smart AI", 'O')
+                : std::make_shared<bgf::Player<char>>("Player O", 'O', bgf::PlayerType::HUMAN);
+        } else if (mode == GameMode::FOUR_2P || mode == GameMode::FOUR_AI) {
+            board = std::make_shared<FourByFourBoard>();
+            p1 = std::make_shared<bgf::Player<char>>("Player X", 'X', bgf::PlayerType::HUMAN);
+            p2 = (mode == GameMode::FOUR_AI)
+                ? std::make_shared<FourByFourSmartAI>("Smart AI", 'O')
+                : std::make_shared<bgf::Player<char>>("Player O", 'O', bgf::PlayerType::HUMAN);
+        } else if (mode == GameMode::PYRAMID_2P || mode == GameMode::PYRAMID_AI) {
+            board = std::make_shared<PyramidBoard>();
+            p1 = std::make_shared<bgf::Player<char>>("Player X", 'X', bgf::PlayerType::HUMAN);
+            p2 = (mode == GameMode::PYRAMID_AI)
+                ? std::make_shared<PyramidSmartAI>("Smart AI", 'O')
                 : std::make_shared<bgf::Player<char>>("Player O", 'O', bgf::PlayerType::HUMAN);
         } else {
             board = std::make_shared<XOBoard>();
-            p2 = vsAI
+            p1 = std::make_shared<bgf::Player<char>>("Player X", 'X', bgf::PlayerType::HUMAN);
+            p2 = (mode == GameMode::XO_AI)
                 ? std::make_shared<XOMinimaxPlayer>("Smart AI", 'O')
                 : std::make_shared<bgf::Player<char>>("Player O", 'O', bgf::PlayerType::HUMAN);
         }
@@ -224,36 +323,53 @@ void StartGame(HWND hwnd, GameMode mode) {
 
 LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
     if (msg == WM_CREATE) {
-        // Row 1: XO
         CreateWindowA("BUTTON", "XO: Human vs AI", WS_VISIBLE | WS_CHILD,
-            20, 10, 150, 30, hwnd, (HMENU)1, nullptr, nullptr);
+            20, 10, 280, 26, hwnd, (HMENU)1, nullptr, nullptr);
         CreateWindowA("BUTTON", "XO: 2 Players", WS_VISIBLE | WS_CHILD,
-            180, 10, 150, 30, hwnd, (HMENU)2, nullptr, nullptr);
+            310, 10, 280, 26, hwnd, (HMENU)2, nullptr, nullptr);
 
-        // Row 2: Infinity (#11)
         CreateWindowA("BUTTON", "InfXO: Human vs AI", WS_VISIBLE | WS_CHILD,
-            20, 44, 150, 30, hwnd, (HMENU)3, nullptr, nullptr);
+            20, 40, 280, 26, hwnd, (HMENU)3, nullptr, nullptr);
         CreateWindowA("BUTTON", "InfXO: 2 Players", WS_VISIBLE | WS_CHILD,
-            180, 44, 150, 30, hwnd, (HMENU)4, nullptr, nullptr);
+            310, 40, 280, 26, hwnd, (HMENU)4, nullptr, nullptr);
 
-        // Row 3: Numerical (#9)
-        CreateWindowA("BUTTON", "Num (#9): 2 Players", WS_VISIBLE | WS_CHILD,
-            20, 78, 150, 30, hwnd, (HMENU)5, nullptr, nullptr);
-        CreateWindowA("BUTTON", "Num (#9): vs Random", WS_VISIBLE | WS_CHILD,
-            180, 78, 150, 30, hwnd, (HMENU)6, nullptr, nullptr);
+        CreateWindowA("BUTTON", "Num: 2 Players", WS_VISIBLE | WS_CHILD,
+            20, 70, 280, 26, hwnd, (HMENU)5, nullptr, nullptr);
+        CreateWindowA("BUTTON", "Num: vs Random", WS_VISIBLE | WS_CHILD,
+            310, 70, 280, 26, hwnd, (HMENU)6, nullptr, nullptr);
+
+        CreateWindowA("BUTTON", "4x4: Human vs AI", WS_VISIBLE | WS_CHILD,
+            20, 100, 280, 26, hwnd, (HMENU)7, nullptr, nullptr);
+        CreateWindowA("BUTTON", "4x4: 2 Players", WS_VISIBLE | WS_CHILD,
+            310, 100, 280, 26, hwnd, (HMENU)8, nullptr, nullptr);
+
+        CreateWindowA("BUTTON", "Pyramid: Human vs AI", WS_VISIBLE | WS_CHILD,
+            20, 130, 280, 26, hwnd, (HMENU)9, nullptr, nullptr);
+        CreateWindowA("BUTTON", "Pyramid: 2 Players", WS_VISIBLE | WS_CHILD,
+            310, 130, 280, 26, hwnd, (HMENU)10, nullptr, nullptr);
+
+        CreateWindowA("BUTTON", "SUS: Human vs AI", WS_VISIBLE | WS_CHILD,
+            20, 160, 280, 26, hwnd, (HMENU)11, nullptr, nullptr);
+        CreateWindowA("BUTTON", "SUS: 2 Players", WS_VISIBLE | WS_CHILD,
+            310, 160, 280, 26, hwnd, (HMENU)12, nullptr, nullptr);
+
+        CreateWindowA("BUTTON", "Connect4: Human vs AI", WS_VISIBLE | WS_CHILD,
+            20, 190, 280, 26, hwnd, (HMENU)13, nullptr, nullptr);
+        CreateWindowA("BUTTON", "Connect4: 2 Players", WS_VISIBLE | WS_CHILD,
+            310, 190, 280, 26, hwnd, (HMENU)14, nullptr, nullptr);
 
         g_statusText = CreateWindowA("STATIC", "Turn: Player X", WS_VISIBLE | WS_CHILD | SS_CENTER,
-            20, 114, 310, 24, hwnd, nullptr, nullptr, nullptr);
+            20, 224, 570, 24, hwnd, nullptr, nullptr, nullptr);
 
-        g_bigFont = CreateFontA(48, 0, 0, 0, FW_BOLD, FALSE, FALSE, FALSE,
+        g_bigFont = CreateFontA(30, 0, 0, 0, FW_BOLD, FALSE, FALSE, FALSE,
             DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
             DEFAULT_QUALITY, DEFAULT_PITCH | FF_SWISS, "Segoe UI");
 
-        for (int r = 0; r < 3; ++r) {
-            for (int c = 0; c < 3; ++c) {
-                int id = 100 + (r * 3 + c);
+        for (int r = 0; r < 6; ++r) {
+            for (int c = 0; c < 7; ++c) {
+                int id = 100 + (r * 7 + c);
                 g_cells[r][c] = CreateWindowA("BUTTON", " ", WS_VISIBLE | WS_CHILD,
-                    20 + c * 105, 144 + r * 105, 100, 100,
+                    20 + c * 82, 254 + r * 68, 76, 62,
                     hwnd, (HMENU)(INT_PTR)id, nullptr, nullptr);
                 SendMessageA(g_cells[r][c], WM_SETFONT, (WPARAM)g_bigFont, TRUE);
             }
@@ -272,12 +388,24 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
         if (id == 4) StartGame(hwnd, GameMode::INFINITY_2P);
         if (id == 5) StartGame(hwnd, GameMode::NUMERICAL_2P);
         if (id == 6) StartGame(hwnd, GameMode::NUMERICAL_RANDOM);
+        if (id == 7) StartGame(hwnd, GameMode::FOUR_AI);
+        if (id == 8) StartGame(hwnd, GameMode::FOUR_2P);
+        if (id == 9) StartGame(hwnd, GameMode::PYRAMID_AI);
+        if (id == 10) StartGame(hwnd, GameMode::PYRAMID_2P);
+        if (id == 11) StartGame(hwnd, GameMode::SUS_AI);
+        if (id == 12) StartGame(hwnd, GameMode::SUS_2P);
+        if (id == 13) StartGame(hwnd, GameMode::CONNECT4_AI);
+        if (id == 14) StartGame(hwnd, GameMode::CONNECT4_2P);
 
-        if (id >= 100 && id <= 108) {
-            int row = (id - 100) / 3;
-            int col = (id - 100) % 3;
+        if (id >= 100 && id < 142) {
+            int idx = id - 100;
+            int row = idx / 7;
+            int col = idx % 7;
 
             bool isNumMode = (g_mode == GameMode::NUMERICAL_2P || g_mode == GameMode::NUMERICAL_RANDOM);
+            bool isFourMode = (g_mode == GameMode::FOUR_AI || g_mode == GameMode::FOUR_2P);
+            bool isConnect4Mode = (g_mode == GameMode::CONNECT4_AI || g_mode == GameMode::CONNECT4_2P);
+
             if (isNumMode) {
                 if (!g_game_num) return 0;
                 bool oddTurn = (g_game_num->get_board().get_n_moves() % 2 == 0);
@@ -289,7 +417,6 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
                     if (g_game_num->submit_move(bgf::Move<int>(row, col, num))) {
                         if (g_game_num->get_status() == bgf::GameStatus::IN_PROGRESS &&
                             g_game_num->get_current_player().get_type() == bgf::PlayerType::RANDOM) {
-                            // Ensure a valid fallback move is submitted even if RandomPlayer has no valid_moves override
                             if (!g_game_num->step_ai()) {
                                 g_game_num->submit_move(bgf::Move<int>(0, 0, -1));
                             }
@@ -298,6 +425,34 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
                     } else {
                         MessageBoxA(hwnd, "Invalid move or number!", "Invalid", MB_ICONWARNING);
                     }
+                }
+            } else if (isFourMode) {
+                if (!g_game_char) return 0;
+                char sym = g_game_char->get_current_player().get_symbol();
+                const auto matrix = g_game_char->get_board().get_display_matrix();
+
+                if (matrix[row][col] == sym) {
+                    g_selRow = row;
+                    g_selCol = col;
+                    UpdateScreen(hwnd);
+                } else if (g_selRow != -1) {
+                    if (g_game_char->submit_move(bgf::Move<char>(row, col, sym, g_selRow, g_selCol))) {
+                        g_selRow = -1;
+                        g_selCol = -1;
+                        g_game_char->step_ai();
+                        UpdateScreen(hwnd);
+                    } else {
+                        MessageBoxA(hwnd, "Move must be 1 step orthogonally to an empty cell!", "Invalid Move", MB_ICONWARNING);
+                    }
+                }
+            } else if (isConnect4Mode) {
+                if (!g_game_char) return 0;
+                char sym = g_game_char->get_current_player().get_symbol();
+                if (g_game_char->submit_move(bgf::Move<char>(0, col, sym))) {
+                    g_game_char->step_ai();
+                    UpdateScreen(hwnd);
+                } else {
+                    MessageBoxA(hwnd, "Column is full or invalid!", "Invalid Move", MB_ICONWARNING);
                 }
             } else {
                 if (!g_game_char) return 0;
@@ -312,6 +467,7 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
     }
 
     if (msg == WM_DESTROY) {
+        if (g_bigFont) DeleteObject(g_bigFont);
         PostQuitMessage(0);
         return 0;
     }
@@ -329,7 +485,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int nCmdShow) {
 
     HWND hwnd = CreateWindowA("XOWindow", "Board Game Suite",
         WS_OVERLAPPEDWINDOW & ~WS_THICKFRAME & ~WS_MAXIMIZEBOX,
-        CW_USEDEFAULT, CW_USEDEFAULT, 365, 515,
+        CW_USEDEFAULT, CW_USEDEFAULT, 620, 730,
         nullptr, nullptr, hInstance, nullptr);
     ShowWindow(hwnd, nCmdShow);
 
