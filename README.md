@@ -1,16 +1,16 @@
-# 🎮 OOP-Ass3-GenericBoardGames
+# OOP-Ass3-GenericBoardGames
 
-A C++17 Board Games Suite featuring **11 different games**, a reusable board game framework, and a graphical desktop interface built with **Qt 6 Widgets**.
+A C++17 Board Games Suite featuring **11 different games**, a custom board game framework, and a graphical user interface built with **Qt 6 Widgets**.
 
 ---
 
-## 📌 Overview
+## Overview
 
 This project brings together eleven board games with different board layouts, rules, and winning conditions.
 
 It is built around a custom, template-based framework that separates game logic, player behavior, and user interface responsibilities.
 
-The framework is organized around four core components:
+The framework is organized around four main components:
 
 - **Board:** Represents the game board and defines game-specific rules.
 - **Player:** Represents a player and provides the interface for choosing moves.
@@ -19,9 +19,9 @@ The framework is organized around four core components:
 
 The project includes both a console entry point (`main.cpp`) and a graphical application built with Qt 6 (`gui_main.cpp`).
 
-## 🕹️ Games Included
+## Games Included
 
-The suite currently includes **11 games**:
+The suite includes 11 games with different gameplay mechanics and winning conditions.
 
 | # | Game | Description |
 |---|---|---|
@@ -34,35 +34,38 @@ The suite currently includes **11 games**:
 | 7 | **Word Tic-Tac-Toe** | Players place letters on a 3×3 board to form valid three-letter words using a dictionary file. |
 | 8 | **Memory Tic-Tac-Toe** | Marks appear as '?' during gameplay and are revealed at the end of the match. |
 | 9 | **5×5 X-O** | A 5×5 game played over 24 moves. The player with the most three-in-a-row sequences wins. |
-| 10 | **Misere Tic-Tac-Toe** | A reverse version of Tic-Tac-Toe: forming three marks in a line causes the player to lose. |
+| 10 | **Misere Tic-Tac-Toe** | A reverse version of Tic-Tac-Toe: forming three marks in a line causes that player to lose. |
 | 11 | **Diamond Tic-Tac-Toe** | A 7×7 diamond-shaped grid with 25 playable cells. Players must form both a line of three and a line of four in different directions to win. |
 
-## ✨ GUI & Gameplay Features
+## GUI & Gameplay Features
 
 The graphical interface is developed using **Qt 6 Widgets**, providing a unified experience for selecting, configuring, and playing the games.
 
-### 🎨 Visual Design
+### Visual Design
+
 - Dark plum, peach, and mint color theme.
 - Card-based interface.
 - Two-column game selection grid.
 - Clean and organized layout.
 
-### ⚙️ Match Setup
+### Match Setup
+
 - Custom names for both players.
 - Player mode selection.
 - Swap P1 / P2 button to exchange player positions and settings.
 
-### 🎯 In-Game Features
+### In-Game Features
+
 - Current turn status.
 - Move counter.
 - SUS score tracker.
 - Last-move highlighting.
 - Piece selection and valid-move highlighting for sliding games.
-- Rules modal for viewing game instructions.
+- Rules dialog for viewing game instructions.
 - Restart Match button.
 - Back to Menu button.
 
-### 🤖 Player Types
+### Player Types
 
 The project supports different player types depending on the game:
 
@@ -70,7 +73,7 @@ The project supports different player types depending on the game:
 - **Random Bot:** Selects valid moves randomly.
 - **AI / Minimax Player:** Uses game-specific artificial intelligence strategies where supported.
 
-## 🏗️ Project Structure
+## Project Structure
 
 The repository follows a modular structure that separates the framework, game implementations, and graphical interface.
 
@@ -107,7 +110,7 @@ OOP-Ass3-GenericBoardGames/
 └── SUS_Game.h
 ```
 
-### 📂 Key Files
+### Key Files
 
 - **`BoardGame_Framework.h`** — Contains the shared board game framework and game engine.
 - **`gui_main.cpp`** — Qt application entry point.
@@ -116,7 +119,7 @@ OOP-Ass3-GenericBoardGames/
 - **`CMakeLists.txt`** — CMake build configuration.
 - **`dic.txt`** — Dictionary file used by Word Tic-Tac-Toe.
 
-## 🚀 Build & Run Instructions
+## Build & Run Instructions
 
 ### Requirements
 
@@ -149,7 +152,7 @@ Then run the generated `BoardGamesGui` executable from the build directory.
 
 The exact executable location depends on the operating system and build configuration.
 
-## 📝 Notes
+## Notes
 
 - **Dictionary File:** Word Tic-Tac-Toe requires `dic.txt` in the application's working or executable directory.
 - **GUI Build:** The current CMake configuration builds the Qt GUI application using `gui_main.cpp`.
@@ -160,8 +163,5 @@ The exact executable location depends on the operating system and build configur
 
 ---
 
-<p align="center">
-  <b>Built with C++17, CMake, and Qt 6 Widgets.</b>
-  <br>
-  OOP Assignment 3
-</p>
+**Built with C++17, CMake, and Qt 6 Widgets.**
+
