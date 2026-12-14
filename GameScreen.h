@@ -6,8 +6,125 @@
 #include <QtWidgets>
 #include <QtConcurrent>
 #include <functional>
+#include <random>
+#include <vector>
 
 enum class Kind { Standard, Column, Slide, Pyramid, Word, Numerical, Memory, Sus, Misere };
+
+struct ConfettiPiece {
+    qreal x = 0.0;
+    qreal y = 0.0;
+    qreal vx = 0.0;
+    qreal vy = 0.0;
+    qreal size = 8.0;
+    qreal angle = 0.0;
+    qreal vAngle = 0.0;
+    QColor color;
+};
+
+class ConfettiOverlay : public QWidget {
+public:
+    explicit ConfettiOverlay(QWidget* parent = nullptr) : QWidget(parent) {
+        setAttribute(Qt::WA_TransparentForMouseEvents);
+        setAttribute(Qt::WA_NoSystemBackground);
+        hide();
+
+        m_timer.setInterval(24);
+        connect(&m_timer, &QTimer::timeout, this, &ConfettiOverlay::step);
+    }
+
+    void triggerBurst(int durationMs = 3400) {
+        if (!parentWidget()) return;
+        resize(parentWidget()->size());
+        raise();
+        show();
+
+        static std::mt19937 rng{ std::random_device{}() };
+        std::uniform_real_distribution<qreal> xDist(0.0, qMax<qreal>(200.0, width()));
+        std::uniform_real_distribution<qreal> yDist(-180.0, -10.0);
+        std::uniform_real_distribution<qreal> vxDist(-1.6, 1.6);
+        std::uniform_real_distribution<qreal> vyDist(2.2, 5.2);
+        std::uniform_real_distribution<qreal> szDist(6.0, 12.0);
+        std::uniform_real_distribution<qreal> angDist(0.0, 360.0);
+        std::uniform_real_distribution<qreal> vaDist(-6.0, 6.0);
+
+        const QList<QColor> palette = {
+            QColor("#5eead4"), QColor("#f6bd60"),
+            QColor("#e07a5f"), QColor("#c084fc"), QColor("#fdf8f5")
+        };
+
+        m_pieces.clear();
+        m_pieces.reserve(75);
+        for (int i = 0; i < 75; ++i) {
+            ConfettiPiece p;
+            p.x = xDist(rng);
+            p.y = yDist(rng);
+            p.vx = vxDist(rng);
+            p.vy = vyDist(rng);
+            p.size = szDist(rng);
+            p.angle = angDist(rng);
+            p.vAngle = vaDist(rng);
+            p.color = palette[i % palette.size()];
+            m_pieces.push_back(p);
+        }
+
+        m_ticksLeft = qMax(1, durationMs / m_timer.interval());
+        m_timer.start();
+        update();
+    }
+
+    void stopBurst() {
+        m_timer.stop();
+        m_pieces.clear();
+        hide();
+    }
+
+protected:
+    void resizeEvent(QResizeEvent* event) override {
+        QWidget::resizeEvent(event);
+        if (parentWidget() && size() != parentWidget()->size()) {
+            resize(parentWidget()->size());
+        }
+    }
+
+    void paintEvent(QPaintEvent*) override {
+        if (m_pieces.empty()) return;
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing);
+
+        for (const auto& p : m_pieces) {
+            painter.save();
+            painter.translate(p.x, p.y);
+            painter.rotate(p.angle);
+            painter.setPen(Qt::NoPen);
+            painter.setBrush(p.color);
+            painter.drawRoundedRect(QRectF(-p.size / 2.0, -p.size / 3.0, p.size, p.size * 0.65), 2.0, 2.0);
+            painter.restore();
+        }
+    }
+
+private:
+    void step() {
+        for (auto& p : m_pieces) {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.angle += p.vAngle;
+            if (p.x < 0) p.x = width();
+            if (p.x > width()) p.x = 0;
+        }
+
+        --m_ticksLeft;
+        if (m_ticksLeft <= 0) {
+            stopBurst();
+            return;
+        }
+        update();
+    }
+
+    QTimer m_timer;
+    std::vector<ConfettiPiece> m_pieces;
+    int m_ticksLeft = 0;
+};
 
 template <typename T>
 class GameScreen : public QWidget {
@@ -51,6 +168,27 @@ public:
         hudLayout->addWidget(m_score);
         outer->addWidget(hud);
 
+        m_endBanner = new QFrame;
+        m_endBanner->setStyleSheet(
+            "background-color: #181322; border: 2px solid #5eead4; border-radius: 12px;");
+        auto* bannerLayout = new QHBoxLayout(m_endBanner);
+        bannerLayout->setContentsMargins(16, 10, 16, 10);
+        bannerLayout->setSpacing(12);
+
+        m_endText = new QLabel;
+        m_endText->setWordWrap(true);
+        m_endText->setStyleSheet("font-size: 14px; font-weight: 700; color: #fdf8f5;");
+        bannerLayout->addWidget(m_endText, 1);
+
+        auto* playAgainBtn = new QPushButton("Play Again");
+        playAgainBtn->setObjectName("primaryBtn");
+        playAgainBtn->setCursor(Qt::PointingHandCursor);
+        bannerLayout->addWidget(playAgainBtn);
+
+        m_endBanner->hide();
+        outer->addWidget(m_endBanner);
+        connect(playAgainBtn, &QPushButton::clicked, this, [restartGame] { restartGame(); });
+
         auto* boardCard = new QFrame;
         boardCard->setObjectName("card");
         auto* boardLayout = new QVBoxLayout(boardCard);
@@ -90,6 +228,12 @@ public:
         rulesBtn->setObjectName("secondaryBtn");
         rulesBtn->setCursor(Qt::PointingHandCursor);
         bottomBar->addWidget(rulesBtn);
+
+        auto* soundBtn = new QPushButton("Sound: ON");
+        soundBtn->setObjectName("secondaryBtn");
+        soundBtn->setCursor(Qt::PointingHandCursor);
+        bottomBar->addWidget(soundBtn);
+
         bottomBar->addStretch();
 
         auto* restart = new QPushButton("Restart Match");
@@ -103,8 +247,14 @@ public:
         bottomBar->addWidget(back);
         outer->addLayout(bottomBar);
 
+        m_confetti = new ConfettiOverlay(this);
+
         connect(rulesBtn, &QPushButton::clicked, this, [this] {
             QMessageBox::information(this, m_title + " — Rules", m_rules);
+        });
+        connect(soundBtn, &QPushButton::clicked, this, [this, soundBtn] {
+            m_soundEnabled = !m_soundEnabled;
+            soundBtn->setText(m_soundEnabled ? "Sound: ON" : "Sound: OFF");
         });
         connect(restart, &QPushButton::clicked, this, [restartGame] { restartGame(); });
         connect(back, &QPushButton::clicked, this, [backToMenu] { backToMenu(); });
@@ -120,6 +270,8 @@ public:
     }
 
 private:
+    enum class OutcomeType { None, Win, Draw, Loss };
+
     int current() const { return &m_engine.get_current_player() == m_players[0].get() ? 0 : 1; }
     bool isOver() const { return !m_result.isEmpty(); }
     bool computersTurn() const { return m_players[current()]->get_type() != bgf::PlayerType::HUMAN; }
@@ -138,6 +290,80 @@ private:
         if (label == "O" || label == "U") return "#f6bd60";
         if (label == "?") return "#a89ec2";
         return "#f3effa";
+    }
+
+    QString scoreSummary() const {
+        if (auto* sus = dynamic_cast<SUSBoard*>(m_board.get())) {
+            return QString("Score — %1: %2  |  %3: %4")
+                .arg(name(0)).arg(sus->get_score_p1()).arg(name(1)).arg(sus->get_score_p2());
+        }
+        return "";
+    }
+
+    void playAlert(OutcomeType type) {
+        if (!m_soundEnabled) return;
+        QApplication::beep();
+        if (type == OutcomeType::Win) {
+            QTimer::singleShot(140, this, [this] {
+                if (m_soundEnabled) QApplication::beep();
+            });
+            QTimer::singleShot(280, this, [this] {
+                if (m_soundEnabled) QApplication::beep();
+            });
+        }
+    }
+
+    void handleGameOver() {
+        const QString rawMsg = QString::fromStdString(m_engine.get_status_message());
+        const QString lower = rawMsg.toLower();
+        OutcomeType type = OutcomeType::Win;
+
+        if (lower.contains("draw")) {
+            type = OutcomeType::Draw;
+        } else if (m_kind == Kind::Misere && m_board->is_win(m_engine.get_current_player())) {
+            m_result = name(current()) + " wins!";
+            type = OutcomeType::Win;
+        } else if (lower.contains("lose") || lower.contains("lost")) {
+            type = OutcomeType::Loss;
+        } else {
+            type = OutcomeType::Win;
+        }
+
+        if (m_result.isEmpty()) {
+            m_result = rawMsg;
+        }
+
+        const QString sc = scoreSummary();
+        QString bannerMsg = m_result;
+        QString borderCol = "#5eead4";
+        QString textCol = "#5eead4";
+
+        if (type == OutcomeType::Win) {
+            bannerMsg = "🎉 Victory! " + m_result;
+            borderCol = "#5eead4";
+            textCol = "#5eead4";
+            m_confetti->triggerBurst();
+        } else if (type == OutcomeType::Draw) {
+            bannerMsg = "🤝 Draw Game! " + m_result;
+            borderCol = "#f6bd60";
+            textCol = "#f6bd60";
+        } else {
+            bannerMsg = "💔 Match Over — " + m_result;
+            borderCol = "#e07a5f";
+            textCol = "#f4a28c";
+        }
+
+        playAlert(type);
+
+        if (!sc.isEmpty()) {
+            bannerMsg += "\n" + sc;
+        }
+
+        m_endText->setStyleSheet(QString("font-size: 14px; font-weight: 700; color: %1;").arg(textCol));
+        m_endText->setText(bannerMsg);
+        m_endBanner->setStyleSheet(QString(
+            "background-color: #181322; border: 2px solid %1; border-radius: 12px;").arg(borderCol));
+        m_endBanner->show();
     }
 
     void onClick(int r, int c) {
@@ -192,10 +418,10 @@ private:
             m_lastMove = std::make_pair(move.get_x(), move.get_y());
         }
 
-        if (m_engine.get_status() != bgf::GameStatus::IN_PROGRESS)
-            m_result = QString::fromStdString(m_engine.get_status_message());
-        else if (m_kind == Kind::Misere && m_board->is_win(m_engine.get_current_player()))
-            m_result = name(current()) + " wins!";
+        if (m_engine.get_status() != bgf::GameStatus::IN_PROGRESS ||
+            (m_kind == Kind::Misere && m_board->is_win(m_engine.get_current_player()))) {
+            handleGameOver();
+        }
 
         refresh();
         nextTurn();
@@ -285,9 +511,13 @@ private:
     QLabel* m_status = nullptr;
     QLabel* m_score = nullptr;
     QLabel* m_moves = nullptr;
+    QFrame* m_endBanner = nullptr;
+    QLabel* m_endText = nullptr;
     QComboBox* m_choice = nullptr;
+    ConfettiOverlay* m_confetti = nullptr;
     std::optional<std::pair<int, int>> m_from;
     std::optional<std::pair<int, int>> m_lastMove;
     QString m_result;
+    bool m_soundEnabled = true;
     QFutureWatcher<std::optional<bgf::Move<T>>> m_watcher;
 };
