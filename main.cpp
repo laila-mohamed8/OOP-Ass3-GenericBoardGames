@@ -12,6 +12,8 @@
 #include "PyramidUI.h"
 #include "SUS_Game.h"
 #include "FourInARow_Game.h"
+#include "MisereXO_Game.h"
+#include "DiamondXO_Game.h"
 #include <memory>
 #include <iostream>
 #include <limits>
@@ -106,6 +108,24 @@ void play_four_in_a_row() {
     game.run();
 }
 
+void play_misere_xo() {
+    auto ui = std::make_shared<MisereConsoleUI>();
+    auto board = std::make_shared<MisereBoard>();
+    auto players = ui->setup_players();
+
+    bgf::GameEngine<char> game(board, players, ui);
+    game.run();
+}
+
+void play_diamond_xo() {
+    auto ui = std::make_shared<DiamondConsoleUI>();
+    auto board = std::make_shared<DiamondBoard>();
+    auto players = ui->setup_players();
+
+    bgf::GameEngine<char> game(board, players, ui);
+    game.run();
+}
+
 int main() {
     while (true) {
         std::cout << "\n==============================\n"
@@ -121,6 +141,8 @@ int main() {
             << "8. Word Tic-Tac-Toe (3x3)\n"
             << "9. Memory Tic-Tac-Toe (3x3)\n"
             << "10. 5x5 X-O (5x5)\n"
+            << "11. Misere Tic-Tac-Toe (3x3)\n"
+            << "12. Diamond Tic-Tac-Toe (5x5)\n"
             << "0. Exit\n"
             << "Choose a game: ";
 
@@ -172,6 +194,14 @@ int main() {
 
         case 10:
             play_5x5_xo();
+            break;
+
+        case 11:
+            play_misere_xo();
+            break;
+
+        case 12:
+            play_diamond_xo();
             break;
 
         default:
