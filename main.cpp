@@ -1,5 +1,4 @@
 #include "BoardGame_Framework.h"
-#include "XO_Game.h"
 #include "InfinityXO_Game.h"
 #include "XO5x5_Game.h"
 #include "WordXO_Game.h"
@@ -17,15 +16,6 @@
 #include <memory>
 #include <iostream>
 #include <limits>
-
-void play_xo() {
-    auto ui = std::make_shared<XOConsoleUI>();
-    auto board = std::make_shared<XOBoard>();
-    auto players = ui->setup_players();
-
-    bgf::GameEngine<char> game(board, players, ui);
-    game.run();
-}
 
 void play_infinity_xo() {
     auto ui = std::make_shared<InfinityUI>();
@@ -45,7 +35,7 @@ void play_word_xo() {
     game.run();
 }
 
-void play_5x5_xo(){
+void play_5x5_xo() {
     auto ui = std::make_shared<XO5x5ConsoleUI>();
     auto board = std::make_shared<XO5x5Board>();
     auto players = ui->setup_players();
@@ -131,18 +121,17 @@ int main() {
         std::cout << "\n==============================\n"
             << "   FCAI Board Games Menu\n"
             << "==============================\n"
-            << "1. Classic X-O (3x3)\n"
-            << "2. Infinity X-O (3x3)\n"
-            << "3. Numerical Tic-Tac-Toe (3x3)\n"
-            << "4. Four-by-Four X-O (4x4)\n"
-            << "5. Pyramid X-O (Pyramid)\n"
-            << "6. SUS (3x3)\n"
-            << "7. Four-in-a-row (6x7)\n"
-            << "8. Word Tic-Tac-Toe (3x3)\n"
-            << "9. Memory Tic-Tac-Toe (3x3)\n"
-            << "10. 5x5 X-O (5x5)\n"
-            << "11. Misere Tic-Tac-Toe (3x3)\n"
-            << "12. Diamond Tic-Tac-Toe (5x5)\n"
+            << "1. Infinity X-O (3x3)\n"
+            << "2. Numerical Tic-Tac-Toe (3x3)\n"
+            << "3. Four-by-Four X-O (4x4)\n"
+            << "4. Pyramid X-O (Pyramid)\n"
+            << "5. SUS (3x3)\n"
+            << "6. Four-in-a-row (6x7)\n"
+            << "7. Word Tic-Tac-Toe (3x3)\n"
+            << "8. Memory Tic-Tac-Toe (3x3)\n"
+            << "9. 5x5 X-O (5x5)\n"
+            << "10. Misere Tic-Tac-Toe (3x3)\n"
+            << "11. Diamond Tic-Tac-Toe (5x5)\n"
             << "0. Exit\n"
             << "Choose a game: ";
 
@@ -157,50 +146,46 @@ int main() {
 
         switch (choice) {
         case 1:
-            play_xo();
-            break;
-
-        case 2:
             play_infinity_xo();
             break;
 
-        case 3:
+        case 2:
             play_numerical_xo();
             break;
 
-        case 4:
+        case 3:
             play_four_by_four();
             break;
 
-        case 5:
+        case 4:
             play_pyramid_xo();
             break;
 
-        case 6:
+        case 5:
             play_sus();
             break;
 
-        case 7:
+        case 6:
             play_four_in_a_row();
             break;
 
-        case 8:
+        case 7:
             play_word_xo();
             break;
 
-        case 9:
+        case 8:
             play_Memory_XO();
             break;
 
-        case 10:
+        case 9:
             play_5x5_xo();
             break;
 
-        case 11:
+        case 10:
             play_misere_xo();
             break;
 
-        case 12:
+        case 11:
             play_diamond_xo();
             break;
 
