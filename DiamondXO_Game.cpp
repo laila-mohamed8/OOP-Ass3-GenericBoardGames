@@ -2,10 +2,12 @@
 #include <iostream>
 #include <limits>
 
+// ==================== DiamondBoard ====================
+
 DiamondBoard::DiamondBoard()
-    : Board<char>(5, 5, blank) {
-    for (int r = 0; r < 5; r++) {
-        for (int c = 0; c < 5; c++) {
+    : Board<char>(7, 7, blank) {
+    for (int r = 0; r < 7; r++) {
+        for (int c = 0; c < 7; c++) {
             if (!is_diamond_cell(r, c)) {
                 board[r][c] = blocked;
             }
@@ -14,25 +16,25 @@ DiamondBoard::DiamondBoard()
 }
 
 bool DiamondBoard::is_diamond_cell(int r, int c) const {
-    if (r < 0 || r >= 5 || c < 0 || c >= 5) {
+    if (r < 0 || r >= 7 || c < 0 || c >= 7) {
         return false;
     }
 
     int dr;
-    if (r >= 2) {
-        dr = r - 2;
+    if (r >= 3) {
+        dr = r - 3;
     } else {
-        dr = 2 - r;
+        dr = 3 - r;
     }
 
     int dc;
-    if (c >= 2) {
-        dc = c - 2;
+    if (c >= 3) {
+        dc = c - 3;
     } else {
-        dc = 2 - c;
+        dc = 3 - c;
     }
 
-    if (dr + dc <= 2) {
+    if (dr + dc <= 3) {
         return true;
     } else {
         return false;
@@ -46,8 +48,8 @@ bool DiamondBoard::has_line_of_len(char sym, int len, int required_dir) const {
     int dr = dr_list[required_dir];
     int dc = dc_list[required_dir];
 
-    for (int r = 0; r < 5; r++) {
-        for (int c = 0; c < 5; c++) {
+    for (int r = 0; r < 7; r++) {
+        for (int c = 0; c < 7; c++) {
             int end_r = r + (len - 1) * dr;
             int end_c = c + (len - 1) * dc;
 
@@ -102,6 +104,22 @@ bool DiamondBoard::update_board(const Move<char>& m) {
     return true;
 }
 
+bool DiamondBoard::undo_move(const Move<char>& m) {
+    int r = m.get_x();
+    int c = m.get_y();
+
+    if (!is_diamond_cell(r, c)) {
+        return false;
+    }
+    if (board[r][c] == blank) {
+        return false;
+    }
+
+    board[r][c] = blank;
+    n_moves--;
+    return true;
+}
+
 bool DiamondBoard::is_win(const Player<char>& p) const {
     return check_win_condition(p.get_symbol());
 }
@@ -115,16 +133,20 @@ bool DiamondBoard::is_draw(const Player<char>& p) const {
         opp_sym = 'X';
     }
 
-    if (n_moves >= 13 && !check_win_condition(my_sym) && !check_win_condition(opp_sym)) {
+    if (n_moves >= 25 && !check_win_condition(my_sym) && !check_win_condition(opp_sym)) {
         return true;
     }
     return false;
 }
 
+unique_ptr<Board<char>> DiamondBoard::clone() const {
+    return make_unique<DiamondBoard>(*this);
+}
+
 vector<Move<char>> DiamondBoard::get_valid_moves(char sym) const {
     vector<Move<char>> valid;
-    for (int r = 0; r < 5; r++) {
-        for (int c = 0; c < 5; c++) {
+    for (int r = 0; r < 7; r++) {
+        for (int c = 0; c < 7; c++) {
             if (is_diamond_cell(r, c) && board[r][c] == blank) {
                 valid.push_back(Move<char>(r, c, sym));
             }
@@ -133,8 +155,110 @@ vector<Move<char>> DiamondBoard::get_valid_moves(char sym) const {
     return valid;
 }
 
+// ==================== DiamondAIPlayer ====================
+
+DiamondAIPlayer::DiamondAIPlayer(string name, char sym)
+    : Player<char>(name, sym, PlayerType::AI) {
+}
+
+char DiamondAIPlayer::opponent_symbol() const {
+    if (symbol == 'X') {
+        return 'O';
+    } else {
+        return 'X';
+    }
+}
+
+int DiamondAIPlayer::minimax(Board<char>& sim_board, int depth, int alpha, int beta, bool is_maximizing) const {
+    Player<char> me(name, symbol, PlayerType::AI);
+    Player<char> opp("Opponent", opponent_symbol(), PlayerType::HUMAN);
+
+    if (sim_board.is_win(me)) {
+        return 100 - depth;
+    }
+    if (sim_board.is_win(opp)) {
+        return depth - 100;
+    }
+    if (sim_board.is_draw(me) || depth >= 4) {
+        return 0;
+    }
+
+    if (is_maximizing) {
+        int best = -1000;
+        vector<Move<char>> moves = sim_board.get_valid_moves(symbol);
+        for (int i = 0; i < (int)moves.size(); i++) {
+            sim_board.update_board(moves[i]);
+            int score = minimax(sim_board, depth + 1, alpha, beta, false);
+            sim_board.undo_move(moves[i]);
+            if (score > best) {
+                best = score;
+            }
+            if (best > alpha) {
+                alpha = best;
+            }
+            if (beta <= alpha) {
+                break;
+            }
+        }
+        return best;
+    } else {
+        int best = 1000;
+        vector<Move<char>> moves = sim_board.get_valid_moves(opponent_symbol());
+        for (int i = 0; i < (int)moves.size(); i++) {
+            sim_board.update_board(moves[i]);
+            int score = minimax(sim_board, depth + 1, alpha, beta, true);
+            sim_board.undo_move(moves[i]);
+            if (score < best) {
+                best = score;
+            }
+            if (best < beta) {
+                beta = best;
+            }
+            if (beta <= alpha) {
+                break;
+            }
+        }
+        return best;
+    }
+}
+
+optional<Move<char>> DiamondAIPlayer::choose_move() {
+    const Board<char>* b = get_board_ptr();
+    if (!b) {
+        return nullopt;
+    }
+
+    unique_ptr<Board<char>> sim_board = b->clone();
+    if (!sim_board) {
+        return nullopt;
+    }
+
+    vector<Move<char>> moves = sim_board->get_valid_moves(symbol);
+    if (moves.empty()) {
+        return nullopt;
+    }
+
+    int best_score = -1000;
+    Move<char> best_move = moves[0];
+
+    for (int i = 0; i < (int)moves.size(); i++) {
+        sim_board->update_board(moves[i]);
+        int score = minimax(*sim_board, 0, -1000, 1000, false);
+        sim_board->undo_move(moves[i]);
+
+        if (score > best_score) {
+            best_score = score;
+            best_move = moves[i];
+        }
+    }
+
+    return best_move;
+}
+
+// ==================== DiamondConsoleUI ====================
+
 DiamondConsoleUI::DiamondConsoleUI()
-    : ConsoleUI<char>(5) {
+    : ConsoleUI<char>(7) {
 }
 
 array<shared_ptr<Player<char>>, 2> DiamondConsoleUI::setup_players() {
@@ -149,12 +273,16 @@ array<shared_ptr<Player<char>>, 2> DiamondConsoleUI::setup_players() {
 
     if (type1 == PlayerType::RANDOM) {
         p1 = make_shared<RandomPlayer<char>>(name1, 'X');
+    } else if (type1 == PlayerType::AI) {
+        p1 = make_shared<DiamondAIPlayer>(name1, 'X');
     } else {
         p1 = make_shared<Player<char>>(name1, 'X', PlayerType::HUMAN);
     }
 
     if (type2 == PlayerType::RANDOM) {
         p2 = make_shared<RandomPlayer<char>>(name2, 'O');
+    } else if (type2 == PlayerType::AI) {
+        p2 = make_shared<DiamondAIPlayer>(name2, 'O');
     } else {
         p2 = make_shared<Player<char>>(name2, 'O', PlayerType::HUMAN);
     }
@@ -165,12 +293,12 @@ array<shared_ptr<Player<char>>, 2> DiamondConsoleUI::setup_players() {
 optional<Move<char>> DiamondConsoleUI::get_human_move(const Player<char>& p) {
     int x, y;
     cout << "\n" << p.get_name() << " (" << p.get_symbol()
-         << "), enter row and col (0 to 4 inside diamond): ";
+         << "), enter row and col (0 to 6 inside diamond): ";
 
-    while (!(cin >> x >> y) || x < 0 || x > 4 || y < 0 || y > 4) {
+    while (!(cin >> x >> y) || x < 0 || x > 6 || y < 0 || y > 6) {
         cin.clear();
         cin.ignore(numeric_limits<streamsize>::max(), '\n');
-        cout << "Invalid input. Enter two numbers between 0 and 4: ";
+        cout << "Invalid input. Enter two numbers between 0 and 6: ";
     }
 
     return Move<char>(x, y, p.get_symbol());
