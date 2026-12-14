@@ -1,60 +1,59 @@
-# Board Games Suite
+# 🎮 OOP-Ass3-GenericBoardGames
 
-A C++ and Qt6 desktop application that brings together **11 different board games** in one interactive suite. The project uses a custom, reusable board game framework and a modern graphical user interface built with Qt6 Widgets.
+A C++17 Board Games Suite featuring **11 different games**, a reusable board game framework, and a graphical desktop interface built with **Qt 6 Widgets**.
 
-## Overview
+---
 
-The Board Games Suite is developed using **C++17/20** and a custom board game framework designed to support different game rules, player types, and gameplay mechanics.
+## 📌 Overview
 
-The framework is built around four main components:
+This project brings together eleven board games with different board layouts, rules, and winning conditions.
 
-- **Board:** Manages the game board and implements game-specific rules.
-- **Player:** Represents players and their gameplay behavior.
-- **ConsoleUI:** Provides the console-based user interface.
-- **GameEngine:** Controls the game flow, turns, and interactions between components.
+It is built around a custom, template-based framework that separates game logic, player behavior, and user interface responsibilities.
 
-The project also includes a **Qt6 Widgets GUI** that provides a unified graphical experience for selecting, configuring, and playing the available games.
+The framework is organized around four core components:
 
-### Supported Player Types
+- **Board:** Represents the game board and defines game-specific rules.
+- **Player:** Represents a player and provides the interface for choosing moves.
+- **ConsoleUI:** Handles console-based interaction.
+- **GameEngine:** Manages turns, submits moves, and checks win, loss, and draw conditions.
 
-- **Human Player:** Makes moves manually through the interface.
-- **Random Bot:** Selects valid moves randomly.
-- **AI / Minimax Player:** Uses game-specific artificial intelligence strategies where supported.
+The project includes both a console entry point (`main.cpp`) and a graphical application built with Qt 6 (`gui_main.cpp`).
 
-## Games Included
+## 🕹️ Games Included
 
-The suite currently includes 11 games with different board layouts, rules, and winning conditions.
+The suite currently includes **11 games**:
 
 | # | Game | Description |
-|---|------|-------------|
-| 1 | **Infinity X-O** | A dynamic 3×3 board where older marks gradually fade away as new moves are played. |
-| 2 | **Numerical Tic-Tac-Toe** | Players use odd numbers (1–9) and even numbers (2–8). The goal is to form a line whose numbers sum to 15. |
-| 3 | **Four-by-Four X-O** | A 4×4 sliding game where players move their pieces to adjacent empty cells to align three pieces. |
-| 4 | **Pyramid X-O** | A pyramid-shaped board where players aim to align three marks in a row, column, or diagonal. |
+|---|---|---|
+| 1 | **Infinity X-O** | A dynamic 3×3 game where older marks gradually disappear as new moves are played. |
+| 2 | **Numerical Tic-Tac-Toe** | Players use odd numbers (1, 3, 5, 7, 9) and even numbers (2, 4, 6, 8) to form a line that sums to 15. |
+| 3 | **Four-by-Four X-O** | A 4×4 sliding game where players move pieces to adjacent empty cells to align three marks. |
+| 4 | **Pyramid X-O** | A pyramid-shaped board where players try to align three marks in a row, column, or diagonal. |
 | 5 | **SUS** | Player 1 uses 'S' and Player 2 uses 'U'. Players score points by forming S-U-S sequences. The highest score after nine moves wins. |
 | 6 | **Four-in-a-Row** | A Connect Four-style game where players drop pieces into columns and try to connect four marks. |
-| 7 | **Word Tic-Tac-Toe** | Players place letters from A to Z on a 3×3 board to form a valid three-letter word using `dic.txt`. |
-| 8 | **Memory Tic-Tac-Toe** | Marks are hidden as '?' during gameplay and revealed at the end of the match. |
-| 9 | **5×5 X-O** | A 5×5 game played over 24 moves, where the player with the most three-in-a-row sequences wins. |
-| 10 | **Misere Tic-Tac-Toe** | A reverse version of Tic-Tac-Toe: forming three marks in a row causes the player to lose. |
+| 7 | **Word Tic-Tac-Toe** | Players place letters on a 3×3 board to form valid three-letter words using a dictionary file. |
+| 8 | **Memory Tic-Tac-Toe** | Marks appear as '?' during gameplay and are revealed at the end of the match. |
+| 9 | **5×5 X-O** | A 5×5 game played over 24 moves. The player with the most three-in-a-row sequences wins. |
+| 10 | **Misere Tic-Tac-Toe** | A reverse version of Tic-Tac-Toe: forming three marks in a line causes the player to lose. |
 | 11 | **Diamond Tic-Tac-Toe** | A 7×7 diamond-shaped grid with 25 playable cells. Players must form both a line of three and a line of four in different directions to win. |
 
-## GUI & Gameplay Features
+## ✨ GUI & Gameplay Features
 
-The graphical interface is developed using **Qt6 Widgets**, with a dark plum, peach, and mint color theme.
+The graphical interface is developed using **Qt 6 Widgets**, providing a unified experience for selecting, configuring, and playing the games.
 
-### Main Menu & Game Selection
-- Card-based interface for a clean and organized layout.
+### 🎨 Visual Design
+- Dark plum, peach, and mint color theme.
+- Card-based interface.
 - Two-column game selection grid.
-- Easy navigation between the available games.
+- Clean and organized layout.
 
-### Match Setup
-- Custom player names.
-- Player mode selection (Human, Random Bot, or AI where supported).
-- Swap P1 / P2 button to switch player positions.
+### ⚙️ Match Setup
+- Custom names for both players.
+- Player mode selection.
+- Swap P1 / P2 button to exchange player positions and settings.
 
-### Game Screen
-- Turn status display.
+### 🎯 In-Game Features
+- Current turn status.
 - Move counter.
 - SUS score tracker.
 - Last-move highlighting.
@@ -63,99 +62,106 @@ The graphical interface is developed using **Qt6 Widgets**, with a dark plum, pe
 - Restart Match button.
 - Back to Menu button.
 
-## Project Structure
+### 🤖 Player Types
 
-The project follows a modular structure that separates the game framework, individual game implementations, and graphical interface.
+The project supports different player types depending on the game:
+
+- **Human Player:** Makes moves manually.
+- **Random Bot:** Selects valid moves randomly.
+- **AI / Minimax Player:** Uses game-specific artificial intelligence strategies where supported.
+
+## 🏗️ Project Structure
+
+The repository follows a modular structure that separates the framework, game implementations, and graphical interface.
 
 ```text
-Board-Games-Suite/
+OOP-Ass3-GenericBoardGames/
 │
-├── Framework/
-│   ├── BoardGame_Framework.h
-│   ├── Board.h
-│   ├── Player.h
-│   ├── ConsoleUI.h
-│   └── GameEngine.h
-│
-├── Games/
-│   ├── InfinityXO/
-│   ├── NumericalTicTacToe/
-│   ├── FourByFourXO/
-│   ├── PyramidXO/
-│   ├── SUS/
-│   ├── FourInARow/
-│   ├── WordTicTacToe/
-│   ├── MemoryTicTacToe/
-│   ├── FiveByFiveXO/
-│   ├── MisereTicTacToe/
-│   └── DiamondTicTacToe/
-│
-├── GUI/
-│   ├── gui_main.cpp
-│   └── GameScreen.h
-│
-├── dic.txt
+├── BoardGame_Framework.h
 ├── CMakeLists.txt
-└── README.md
+├── gui_main.cpp
+├── GameScreen.h
+├── main.cpp
+├── dic.txt
+│
+├── DiamondXO_Game.h
+├── DiamondXO_Game.cpp
+├── InfinityXO_Game.h
+├── InfinityXO_Game.cpp
+├── MemoryXO_Game.h
+├── MemoryXO_Game.cpp
+├── MisereXO_Game.h
+├── MisereXO_Game.cpp
+├── WordXO_Game.h
+├── WordXO_Game.cpp
+├── XO5x5_Game.h
+├── XO5x5_Game.cpp
+│
+├── FourByFourBoard.H
+├── FourByFourUI.H
+├── FourInARow_Game.h
+├── NumericalBoard_update.h
+├── NumericalUI.h
+├── PyramidBoard.H
+├── PyramidUI.H
+└── SUS_Game.h
 ```
 
-*Note: The directory names above illustrate the suggested organization. Actual filenames and locations may vary depending on the project implementation.*
+### 📂 Key Files
 
-## Build & Run Instructions
+- **`BoardGame_Framework.h`** — Contains the shared board game framework and game engine.
+- **`gui_main.cpp`** — Qt application entry point.
+- **`GameScreen.h`** — Handles the graphical game screen.
+- **`main.cpp`** — Console application entry point.
+- **`CMakeLists.txt`** — CMake build configuration.
+- **`dic.txt`** — Dictionary file used by Word Tic-Tac-Toe.
 
-### Prerequisites
+## 🚀 Build & Run Instructions
+
+### Requirements
 
 Make sure the following tools are installed:
 
-- A C++ compiler supporting C++17 or C++20.
-- [CMake](https://cmake.org/) (3.16 or later recommended).
-- [Qt6](https://www.qt.io/) with the Widgets module.
-- [Qt Creator](https://www.qt.io/product/development-tools) (optional, recommended for development).
+- C++17-compatible compiler.
+- CMake 3.16 or later.
+- Qt 6 with Widgets and Concurrent modules.
+- Qt Creator (recommended).
 
 ### Option 1: Using Qt Creator
 
-1. Open **Qt Creator**.
+1. Open Qt Creator.
 2. Select **File → Open File or Project**.
 3. Locate and open the project's `CMakeLists.txt`.
-4. Configure the project using a Qt6 kit.
+4. Configure the project using a Qt 6 kit.
 5. Build the project.
-6. Run the application.
+6. Run the `BoardGamesGui` target.
 
 ### Option 2: Using CMake from the Terminal
 
-From the project's root directory, run:
+Open a terminal in the project directory and run:
 
 ```bash
 cmake -S . -B build
 cmake --build build
 ```
 
-Then launch the generated executable from the build directory.
+Then run the generated `BoardGamesGui` executable from the build directory.
 
 The exact executable location depends on the operating system and build configuration.
 
-### Qt6 Configuration
+## 📝 Notes
 
-The project must link against the Qt6 Widgets module.
-
-A typical CMake configuration includes:
-
-```cmake
-find_package(Qt6 REQUIRED COMPONENTS Widgets)
-
-target_link_libraries(BoardGamesSuite PRIVATE Qt6::Widgets)
-```
-
-Make sure the target name matches the executable defined in your `CMakeLists.txt`.
-
-## Notes
-
-- **Dictionary File:** Word Tic-Tac-Toe requires a file named `dic.txt` in the application's working directory or executable directory. Make sure the file is available when running the game.
-- **Player Availability:** Not every game necessarily supports every player type. Available modes depend on each game's implementation.
-- **Game Rules:** Each game has its own board representation, valid-move rules, and winning conditions.
+- **Dictionary File:** Word Tic-Tac-Toe requires `dic.txt` in the application's working or executable directory.
+- **GUI Build:** The current CMake configuration builds the Qt GUI application using `gui_main.cpp`.
+- **Console Version:** `main.cpp` is the separate console application entry point.
+- **Qt Modules:** The GUI target uses Qt 6 Widgets and Qt 6 Concurrent.
+- **Player Modes:** Available player types depend on each game's implementation. Numerical Tic-Tac-Toe currently supports Human and Random Bot modes.
 - **Framework Design:** The custom framework promotes code reuse, modularity, and separation between game logic and user interface.
-- **GUI Architecture:** The Qt6 interface communicates with the game engine to process player moves and update the displayed game state.
 
 ---
 
-**Built with C++, CMake, and Qt6 Widgets.**
+<p align="center">
+  <b>Built with C++17, CMake, and Qt 6 Widgets.</b>
+  <br>
+  OOP Assignment 3
+</p>
