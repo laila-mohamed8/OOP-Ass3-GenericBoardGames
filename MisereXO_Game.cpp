@@ -83,6 +83,96 @@ vector<Move<char>> MisereBoard::get_valid_moves(char sym) const {
     return valid;
 }
 
+std::unique_ptr<Board<char>> MisereBoard::clone() const {
+    return std::make_unique<MisereBoard>(*this);
+}
+
+MisereAIPlayer::MisereAIPlayer(string name, char sym)
+    : Player<char>(name, sym, PlayerType::AI) {
+}
+
+char MisereAIPlayer::opponent_symbol() const {
+    if (symbol == 'X') {
+        return 'O';
+    } else {
+        return 'X';
+    }
+}
+
+int MisereAIPlayer::minimax(Board<char>& sim_board, int depth, bool is_maximizing) const {
+    Player<char> me(name, symbol, PlayerType::AI);
+    Player<char> opp("Opponent", opponent_symbol(), PlayerType::HUMAN);
+
+    if (sim_board.is_win(me)) {
+        return 10 - depth;
+    }
+    if (sim_board.is_win(opp)) {
+        return depth - 10;
+    }
+    if (sim_board.is_draw(me)) {
+        return 0;
+    }
+
+    if (is_maximizing) {
+        int best = -1000;
+        vector<Move<char>> moves = sim_board.get_valid_moves(symbol);
+        for (int i = 0; i < (int)moves.size(); i++) {
+            sim_board.update_board(moves[i]);
+            int score = minimax(sim_board, depth + 1, false);
+            sim_board.undo_move(moves[i]);
+            if (score > best) {
+                best = score;
+            }
+        }
+        return best;
+    } else {
+        int best = 1000;
+        vector<Move<char>> moves = sim_board.get_valid_moves(opponent_symbol());
+        for (int i = 0; i < (int)moves.size(); i++) {
+            sim_board.update_board(moves[i]);
+            int score = minimax(sim_board, depth + 1, true);
+            sim_board.undo_move(moves[i]);
+            if (score < best) {
+                best = score;
+            }
+        }
+        return best;
+    }
+}
+
+optional<Move<char>> MisereAIPlayer::choose_move() {
+    const Board<char>* b = get_board_ptr();
+    if (!b) {
+        return nullopt;
+    }
+
+    unique_ptr<Board<char>> sim_board = b->clone();
+    if (!sim_board) {
+        return nullopt;
+    }
+
+    vector<Move<char>> moves = sim_board->get_valid_moves(symbol);
+    if (moves.empty()) {
+        return nullopt;
+    }
+
+    int best_score = -1000;
+    Move<char> best_move = moves[0];
+
+    for (int i = 0; i < (int)moves.size(); i++) {
+        sim_board->update_board(moves[i]);
+        int score = minimax(*sim_board, 0, false);
+        sim_board->undo_move(moves[i]);
+
+        if (score > best_score) {
+            best_score = score;
+            best_move = moves[i];
+        }
+    }
+
+    return best_move;
+}
+
 MisereConsoleUI::MisereConsoleUI()
     : ConsoleUI<char>(3) {
 }
@@ -99,16 +189,19 @@ array<shared_ptr<Player<char>>, 2> MisereConsoleUI::setup_players() {
 
     if (type1 == PlayerType::RANDOM) {
         p1 = make_shared<RandomPlayer<char>>(name1, 'X');
+    } else if (type1 == PlayerType::AI) {
+        p1 = make_shared<MisereAIPlayer>(name1, 'X');
     } else {
         p1 = make_shared<Player<char>>(name1, 'X', PlayerType::HUMAN);
     }
 
     if (type2 == PlayerType::RANDOM) {
         p2 = make_shared<RandomPlayer<char>>(name2, 'O');
+    } else if (type2 == PlayerType::AI) {
+        p2 = make_shared<MisereAIPlayer>(name2, 'O');
     } else {
         p2 = make_shared<Player<char>>(name2, 'O', PlayerType::HUMAN);
     }
-
     return { p1, p2 };
 }
 

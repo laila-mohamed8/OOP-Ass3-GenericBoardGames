@@ -23,6 +23,18 @@ public:
     bool is_win(const Player<char>& p) const override;
     bool is_draw(const Player<char>& p) const override;
     vector<Move<char>> get_valid_moves(char sym) const override;
+    std::unique_ptr<Board<char>> clone() const override;
+};
+
+class MisereAIPlayer : public Player<char> {
+private:
+    char opponent_symbol() const;
+    int minimax(Board<char>& sim_board, int depth, bool is_maximizing) const;
+
+public:
+    MisereAIPlayer(string name, char sym);
+
+    std::optional<bgf::Move<char>> choose_move() override;
 };
 
 class MisereConsoleUI : public ConsoleUI<char> {

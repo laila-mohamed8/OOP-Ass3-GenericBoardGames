@@ -1,0 +1,3 @@
+C:/Users/laila/oop-assignment3/OOP-Assignment-3/build/Desktop_Qt_6_12_0_MinGW_64_bit_Debug/CMakeFiles/BoardGamesGui.dir
+C:/Users/laila/oop-assignment3/OOP-Assignment-3/build/Desktop_Qt_6_12_0_MinGW_64_bit_Debug/CMakeFiles/edit_cache.dir
+C:/Users/laila/oop-assignment3/OOP-Assignment-3/build/Desktop_Qt_6_12_0_MinGW_64_bit_Debug/CMakeFiles/rebuild_cache.dir
