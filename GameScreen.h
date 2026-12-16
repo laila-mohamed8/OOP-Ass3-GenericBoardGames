@@ -3,6 +3,7 @@
 #include "BoardGame_Framework.h"
 #include "SUS_Game.h"
 #include "FourInARow_Game.h"
+#include "SoundFX.h"
 #include <QtWidgets>
 #include <QtConcurrent>
 #include <functional>
@@ -254,6 +255,7 @@ public:
         });
         connect(soundBtn, &QPushButton::clicked, this, [this, soundBtn] {
             m_soundEnabled = !m_soundEnabled;
+            if (!m_soundEnabled) SoundFX::stop();
             soundBtn->setText(m_soundEnabled ? "Sound: ON" : "Sound: OFF");
         });
         connect(restart, &QPushButton::clicked, this, [restartGame] { restartGame(); });
@@ -268,6 +270,8 @@ public:
         refresh();
         nextTurn();
     }
+
+    ~GameScreen() override { SoundFX::stop(); }
 
 private:
     enum class OutcomeType { None, Win, Draw, Loss };
@@ -302,15 +306,9 @@ private:
 
     void playAlert(OutcomeType type) {
         if (!m_soundEnabled) return;
-        QApplication::beep();
-        if (type == OutcomeType::Win) {
-            QTimer::singleShot(140, this, [this] {
-                if (m_soundEnabled) QApplication::beep();
-            });
-            QTimer::singleShot(280, this, [this] {
-                if (m_soundEnabled) QApplication::beep();
-            });
-        }
+        if (type == OutcomeType::Win) SoundFX::playWin();
+        else if (type == OutcomeType::Loss) SoundFX::playLose();
+        else QApplication::beep();
     }
 
     void handleGameOver() {
@@ -323,10 +321,15 @@ private:
         } else if (m_kind == Kind::Misere && m_board->is_win(m_engine.get_current_player())) {
             m_result = name(current()) + " wins!";
             type = OutcomeType::Win;
-        } else if (lower.contains("lose") || lower.contains("lost")) {
-            type = OutcomeType::Loss;
-        } else {
-            type = OutcomeType::Win;
+        }
+
+        // A "loss" means the computer beat a human player.
+        if (type != OutcomeType::Draw) {
+            const int winner = m_engine.get_status() == bgf::GameStatus::LOSE ? 1 - current() : current();
+            if (m_players[winner]->get_type() != bgf::PlayerType::HUMAN &&
+                m_players[1 - winner]->get_type() == bgf::PlayerType::HUMAN) {
+                type = OutcomeType::Loss;
+            }
         }
 
         if (m_result.isEmpty()) {
